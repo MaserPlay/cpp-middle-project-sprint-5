@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <ranges>
 #include <stack>
+#include <expected>
 #include <vector>
 
 namespace geometry::convex_hull {
@@ -25,6 +26,6 @@ private:
 };
 
 //Ваш код здесь
-std::vector<Point2D> GrahamScan(std::span<Point2D> points);
+std::expected<std::vector<Point2D>, std::exception> GrahamScan(std::span<Point2D> points) noexcept;
 
 }  // namespace geometry::convex_hull

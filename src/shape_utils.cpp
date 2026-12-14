@@ -1,5 +1,13 @@
 #include "shape_utils.hpp"
+#include "geometry.hpp"
+#include "queries.hpp"
+#include <algorithm>
 #include <functional>
+#include <initializer_list>
+#include <iterator>
+#include <optional>
+#include <ranges>
+#include <utility>
 
 namespace geometry::utils {
 // Разбивает строку на слова (по пробелам), игнорируя лишние пробелы
@@ -77,8 +85,19 @@ std::optional<int> RequireIntegerAtLeast(double d, int min_value) {
         if (v[2] <= 0) return std::nullopt; // радиус должен быть > 0
         return Circle{{v[0], v[1]}, v[2]};
 */
-std::optional<Shape> MakeCircle(const std::vector<double>& v) {
-    //Ваш код здесь
+std::optional<Shape> MakeCircle(const std::vector<double> &v) {
+    return std::invoke([&]() -> std::optional<Circle> {
+               if (v.size() != 3)
+                   return std::nullopt;
+               else
+                   return Circle{{v[0], v[1]}, v[2]};
+           })
+        .and_then([](Circle &&crc) -> std::optional<Circle> {
+            if (crc.radius > 0)
+                return crc;
+            return std::nullopt;
+        })
+        .transform([](const Circle &crc) { return Shape(crc); });
 }
 
 /**
@@ -88,7 +107,13 @@ std::optional<Shape> MakeCircle(const std::vector<double>& v) {
         return Line{{v[0], v[1]}, {v[2], v[3]}};
 */
 std::optional<Shape> MakeLine(const std::vector<double>& v) {
-    //Ваш код здесь
+    return std::invoke([&]() -> std::optional<Line> {
+               if (v.size() != 4)
+                   return std::nullopt;
+               else
+                   return Line({v[0], v[1]}, {v[2], v[3]});
+           })
+        .transform([](const Line &crc) { return Shape(crc); });
 }
 
 /**
@@ -98,7 +123,13 @@ std::optional<Shape> MakeLine(const std::vector<double>& v) {
         return Triangle{{v[0], v[1]}, {v[2], v[3]}, {v[4], v[5]}};
 */
 std::optional<Shape> MakeTriangle(const std::vector<double>& v) {
-    //Ваш код здесь
+    return std::invoke([&]() -> std::optional<Triangle> {
+               if (v.size() != 6)
+                   return std::nullopt;
+               else
+                   return Triangle({v[0], v[1]}, {v[2], v[3]}, {v[4], v[5]});
+           })
+        .transform([](const Triangle &crc) { return Shape(crc); });
 }
 
 /**
@@ -109,7 +140,18 @@ std::optional<Shape> MakeTriangle(const std::vector<double>& v) {
         return Rectangle{{v[0], v[1]}, v[2], v[3]};
 */
 std::optional<Shape> MakeRectangle(const std::vector<double>& v) {
-    //Ваш код здесь
+    return std::invoke([&]() -> std::optional<Rectangle> {
+               if (v.size() != 4)
+                   return std::nullopt;
+               else
+                   return Rectangle{{v[0], v[1]}, v[2], v[3]};
+           })
+        .and_then([](Rectangle &&crc) -> std::optional<Rectangle> {
+            if (crc.width > 0 && crc.height > 0)
+                return crc;
+            return std::nullopt;
+        })
+        .transform([](const Rectangle &crc) { return Shape(crc); });
 }
 
 /**
@@ -124,7 +166,23 @@ std::optional<Shape> MakeRectangle(const std::vector<double>& v) {
         return RegularPolygon{{v[0], v[1]}, v[2], sides};
 */
 std::optional<Shape> MakePolygon(const std::vector<double>& v) {
-    //Ваш код здесь
+    return std::invoke([&]() -> std::optional<RegularPolygon> {
+               if (v.size() != 4)
+                   return std::nullopt;
+               else
+                   return RegularPolygon{{v[0], v[1]}, v[2], static_cast<int>(v[3])};
+           })
+        .and_then([](RegularPolygon &&crc) -> std::optional<RegularPolygon> {
+            if (crc.radius > 0)
+                return crc;
+            return std::nullopt;
+        })
+        .and_then([](RegularPolygon &&crc) -> std::optional<RegularPolygon> {
+            if (crc.sides >= 3)
+                return crc;
+            return std::nullopt;
+        })
+        .transform([](const RegularPolygon &crc) { return Shape(crc); });
 }
 
 // Парсинг одной фигуры
@@ -187,25 +245,48 @@ std::vector<Shape> ParseShapes(std::string_view input) {
 }
 
 std::vector<std::pair<Shape, Shape>> FindAllCollisions(std::span<const Shape> shapes) {
-    std::vector<std::pair<Shape, Shape>> collisions;
-
-    /*
-     * Используйте библиотеку ranges, чтобы найти все коллизии между фигурами методом BoundingBoxesOverlap
-     *
-     * Также используйте наиболее эффективный метод добавления объектов в collisions
-     */
-
-    return collisions;
+    const auto& enumeratedShapes = std::views::enumerate(shapes);
+    return std::views::cartesian_product(enumeratedShapes,enumeratedShapes)
+        | std::views::filter([](const auto& entry) {
+            const auto& [left, right] = entry;
+            const auto& [i, a] = left;
+            const auto& [j, b] = right;
+            return i != j;
+        })
+        | std::views::transform([](const auto& entry) {
+            const auto& [left, right] = entry;
+            const auto& [i, a] = left;
+            const auto& [j, b] = right;
+            return std::make_pair(a,b);
+        })
+        | std::views::filter([](const std::pair<const Shape, const Shape>& pair) {
+            const auto& [a, b] = pair;
+            return queries::BoundingBoxesOverlap(a, b);
+        })
+        | std::views::transform([](const auto& pair) {
+            const auto& [a, b] = pair;
+            return std::make_pair(a, b);
+        })
+        | std::ranges::to<std::vector>();
 }
 
 std::optional<size_t> FindHighestShape(std::span<const Shape> shapes) {
+    auto r = shapes 
+        | std::views::transform(queries::GetHeight);
 
-    /*
-     * Используйте библиотеку ranges, чтобы найти самую высокую фигуру
-     *
-     * Важно: использование ручной итерации по фигурам не разрешается
-     */
+    if (std::ranges::distance(r) == 0) {
+        return std::nullopt;
+    }
+    return std::size_t(std::ranges::max(r));
+}
 
-    return std::nullopt;
+std::optional<size_t> FindLowestShape(std::span<const Shape> shapes) {
+    auto r = shapes 
+        | std::views::transform(queries::GetHeight);
+
+    if (std::ranges::distance(r) == 0) {
+        return std::nullopt;
+    }
+    return std::size_t(std::ranges::min(r));
 }
 }
