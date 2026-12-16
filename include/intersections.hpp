@@ -3,25 +3,9 @@
 #include "queries.hpp"
 #include <cmath>
 #include <optional>
+#include <algorithm>
 
 namespace geometry::intersections {
-
-// Method created by chat gpt
-inline std::optional<Point2D> GetIntersectPoint(const Shape &shape1, const Shape &shape2) {
-    if (queries::BoundingBoxesOverlap(shape1, shape2)) {
-        BoundingBox bb1 = queries::GetBoundBox(shape1);
-        BoundingBox bb2 = queries::GetBoundBox(shape2);
-        
-        const double left   = std::max(bb1.min_x, bb2.min_x);
-        const double bottom = std::max(bb1.min_y, bb2.min_y);
-        const double right  = std::min(bb1.max_x, bb2.max_x);
-        const double top    = std::min(bb1.max_y, bb2.max_y);
-
-        if (left > right || bottom > top) return std::nullopt;
-        return BoundingBox{left, bottom, right, top}.Center();
-    }
-    return std::nullopt;
-}
 
 /*
 * Класс для поиска пересечений между двумя фигурами
@@ -35,22 +19,33 @@ inline std::optional<Point2D> GetIntersectPoint(const Shape &shape1, const Shape
 */
 class IntersectionVisitor {
 public:
-    std::optional<Point2D> operator()(const Shape& a, const Shape& b) {
-        return std::visit(*this, a, b);
-    }
-    std::optional<Point2D> operator()(const Line& a, const Line& b) {
-        return GetIntersectPoint(a, b);
-    }
-    std::optional<Point2D> operator()(const Line& a, const Circle& b) {
-        return GetIntersectPoint(a, b);
-    }
-    std::optional<Point2D> operator()(const Circle& a, const Circle& b) {
-        return GetIntersectPoint(a, b);
+
+    //Method by chatgpt
+    [[nodiscard]] std::optional<Point2D> operator()(const Line& a, const Line& b);
+
+    //Method by chatgpt
+    [[nodiscard]] std::optional<Point2D> operator()(const Line& line, const Circle& circle) ;
+    
+    [[nodiscard]] std::optional<Point2D> operator()(const Circle& a, const Circle& b) {
+        const auto centerDist = a.center_p.DistanceTo(b.center_p);
+        if (centerDist < 0) {
+            return (*this)(b,a); // The arguments need to be swapped
+        }
+        if (centerDist - a.radius - b.radius > 0) {
+            return std::nullopt; // They are too far
+        }
+        double fract = (a.radius / (b.radius + a.radius)); // must be non zero
+        return ((b.center_p - a.center_p) * fract) + a.center_p;
     }
     std::optional<Point2D> operator()(const auto& a, const auto& b) {
         throw std::logic_error("Unsupported types");
+        return std::nullopt;
     }
 };
+
+[[nodiscard]] inline std::optional<Point2D> GetIntersectPoint(const Shape &shape1, const Shape &shape2) {
+    return std::visit(IntersectionVisitor{}, shape1, shape2);
+}
 
 
 }  // namespace geometry::intersections

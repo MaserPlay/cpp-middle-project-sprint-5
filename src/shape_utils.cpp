@@ -86,16 +86,15 @@ std::optional<int> RequireIntegerAtLeast(double d, int min_value) {
         return Circle{{v[0], v[1]}, v[2]};
 */
 std::optional<Shape> MakeCircle(const std::vector<double> &v) {
-    return std::invoke([&]() -> std::optional<Circle> {
-               if (v.size() != 3)
-                   return std::nullopt;
-               else
-                   return Circle{{v[0], v[1]}, v[2]};
-           })
+    return RequireSize(v, 3)
+        .transform([](const std::vector<double> &v){
+                return Circle{{v[0], v[1]}, v[2]};
+        })
         .and_then([](Circle &&crc) -> std::optional<Circle> {
-            if (crc.radius > 0)
-                return crc;
-            return std::nullopt;
+            return RequirePositive(crc.radius)
+                .transform([&crc](const auto&){
+                    return crc;
+                });
         })
         .transform([](const Circle &crc) { return Shape(crc); });
 }
@@ -107,12 +106,10 @@ std::optional<Shape> MakeCircle(const std::vector<double> &v) {
         return Line{{v[0], v[1]}, {v[2], v[3]}};
 */
 std::optional<Shape> MakeLine(const std::vector<double>& v) {
-    return std::invoke([&]() -> std::optional<Line> {
-               if (v.size() != 4)
-                   return std::nullopt;
-               else
-                   return Line({v[0], v[1]}, {v[2], v[3]});
-           })
+    return RequireSize(v, 4)
+        .transform([](const std::vector<double> &v){
+                return Line({v[0], v[1]}, {v[2], v[3]});
+        })
         .transform([](const Line &crc) { return Shape(crc); });
 }
 
@@ -123,12 +120,10 @@ std::optional<Shape> MakeLine(const std::vector<double>& v) {
         return Triangle{{v[0], v[1]}, {v[2], v[3]}, {v[4], v[5]}};
 */
 std::optional<Shape> MakeTriangle(const std::vector<double>& v) {
-    return std::invoke([&]() -> std::optional<Triangle> {
-               if (v.size() != 6)
-                   return std::nullopt;
-               else
-                   return Triangle({v[0], v[1]}, {v[2], v[3]}, {v[4], v[5]});
-           })
+    return RequireSize(v, 6)
+        .transform([](const std::vector<double> &v){
+                return Triangle({v[0], v[1]}, {v[2], v[3]}, {v[4], v[5]});
+        })
         .transform([](const Triangle &crc) { return Shape(crc); });
 }
 
@@ -140,16 +135,21 @@ std::optional<Shape> MakeTriangle(const std::vector<double>& v) {
         return Rectangle{{v[0], v[1]}, v[2], v[3]};
 */
 std::optional<Shape> MakeRectangle(const std::vector<double>& v) {
-    return std::invoke([&]() -> std::optional<Rectangle> {
-               if (v.size() != 4)
-                   return std::nullopt;
-               else
-                   return Rectangle{{v[0], v[1]}, v[2], v[3]};
-           })
-        .and_then([](Rectangle &&crc) -> std::optional<Rectangle> {
-            if (crc.width > 0 && crc.height > 0)
-                return crc;
-            return std::nullopt;
+    return RequireSize(v, 4)
+        .transform([](const std::vector<double> &v){
+            return Rectangle{{v[0], v[1]}, v[2], v[3]};
+        })
+        .and_then([](Rectangle &&crc) {
+            return RequirePositive(crc.width)
+                .transform([&crc](const auto&){
+                    return crc;
+                });
+        })
+        .and_then([](Rectangle &&crc){
+            return RequirePositive(crc.height)
+                .transform([&crc](const auto&){
+                    return crc;
+                });
         })
         .transform([](const Rectangle &crc) { return Shape(crc); });
 }
@@ -166,21 +166,20 @@ std::optional<Shape> MakeRectangle(const std::vector<double>& v) {
         return RegularPolygon{{v[0], v[1]}, v[2], sides};
 */
 std::optional<Shape> MakePolygon(const std::vector<double>& v) {
-    return std::invoke([&]() -> std::optional<RegularPolygon> {
-               if (v.size() != 4)
-                   return std::nullopt;
-               else
-                   return RegularPolygon{{v[0], v[1]}, v[2], static_cast<int>(v[3])};
-           })
-        .and_then([](RegularPolygon &&crc) -> std::optional<RegularPolygon> {
-            if (crc.radius > 0)
-                return crc;
-            return std::nullopt;
+    return RequireSize(v, 4)
+        .transform([](const std::vector<double> &v){
+                return RegularPolygon{{v[0], v[1]}, v[2], static_cast<int>(v[3])};
+        }).and_then([](RegularPolygon &&crc) -> std::optional<RegularPolygon> {
+            return RequirePositive(crc.radius)
+                .transform([&crc](const auto&){
+                    return crc;
+                });
         })
         .and_then([](RegularPolygon &&crc) -> std::optional<RegularPolygon> {
-            if (crc.sides >= 3)
-                return crc;
-            return std::nullopt;
+            return RequireIntegerAtLeast(crc.sides, 3)
+                .transform([&crc](const auto&){
+                    return crc;
+                });
         })
         .transform([](const RegularPolygon &crc) { return Shape(crc); });
 }
@@ -251,21 +250,17 @@ std::vector<std::pair<Shape, Shape>> FindAllCollisions(std::span<const Shape> sh
             const auto& [left, right] = entry;
             const auto& [i, a] = left;
             const auto& [j, b] = right;
-            return i != j;
+            return i > j;
         })
         | std::views::transform([](const auto& entry) {
             const auto& [left, right] = entry;
             const auto& [i, a] = left;
             const auto& [j, b] = right;
-            return std::make_pair(a,b);
+            return std::make_pair(std::move(a),std::move(b));
         })
         | std::views::filter([](const std::pair<const Shape, const Shape>& pair) {
             const auto& [a, b] = pair;
             return queries::BoundingBoxesOverlap(a, b);
-        })
-        | std::views::transform([](const auto& pair) {
-            const auto& [a, b] = pair;
-            return std::make_pair(a, b);
         })
         | std::ranges::to<std::vector>();
 }

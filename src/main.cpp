@@ -31,11 +31,11 @@ void PrintAllIntersections(const Shape &shape, std::span<const Shape> others) {
      *     - Пересечение найдено в точке A между фигурами B и C
      *     - Фигуры B и C не пересекаются
      */
-    auto IntersectPointFunc = geometry::intersections::GetIntersectPoint;
-    // auto IntersectPointFunc = geometry::intersections::IntersectionVisitor();
-
     std::ranges::for_each(
-        others | std::views::transform([&](const Shape &sh) { return std::make_tuple(IntersectPointFunc(shape, sh), shape, sh); }),
+        others 
+        | std::views::transform([&](const Shape &sh) { 
+            return std::make_tuple(geometry::intersections::GetIntersectPoint(shape, sh), std::move(shape), std::move(sh)); 
+        }),
         [&](const std::tuple<std::optional<Point2D>, Shape, Shape> &in) {
             const auto &[maybePoint, shapeA, shapeB] = in;
             if (maybePoint) {
@@ -133,11 +133,11 @@ void PerformExtraShapeAnalysis(std::span<const Shape> shapes) {
 
     std::println("{}", geometry::utils::FindHighestShape(shapes)
                      .transform([](const auto &sh) { return std::format("Highest shape is {}.", sh); })
-                     .value_or("Highest shape doesn`t finded."));
+                     .value_or("Highest shape wasn't found."));
                      
     std::println("{}", geometry::utils::FindLowestShape(shapes)
                      .transform([](const auto &sh) { return std::format("Lowest shape is {}.", sh); })
-                     .value_or("Lowest shape doesn`t finded."));
+                     .value_or("Lowest shape wasn't found."));
 }
 
 int main() {
@@ -207,11 +207,11 @@ int main() {
         //
         const auto triangulationResult = triangulation::DelaunayTriangulation(points);
 
-        if (!triangulationResult) {
-            throw triangulationResult.error();
+        if (triangulationResult) {
+            geometry::visualization::Draw(triangulationResult.value());
+        } else {
+            std::println("{}", triangulationResult.error());
         }
-        
-        geometry::visualization::Draw(triangulationResult.value());
     }
     return 0;
 }

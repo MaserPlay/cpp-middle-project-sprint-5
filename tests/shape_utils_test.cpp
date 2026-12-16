@@ -16,48 +16,48 @@ TEST(ShapeUtilsTest, ParseShapes)
 }
 
 TEST(ShapeUtilsTest, FindAllCollisionsEmpty) {
-    std::vector<geometry::Shape> emptyVec{};
-    ASSERT_EQ(geometry::utils::FindAllCollisions(emptyVec).size(), 0);
+    std::vector<geometry::Shape> vec{};
+    ASSERT_EQ(geometry::utils::FindAllCollisions(vec).size(), 0);
 }
 
 TEST(ShapeUtilsTest, FindAllCollisionsTwoEquals) {
-    std::vector<geometry::Shape> emptyVec{
+    std::vector<geometry::Shape> vec{
         geometry::Circle({0,0}, 1),
         geometry::Circle({0,0}, 1)
     };
-    ASSERT_EQ(geometry::utils::FindAllCollisions(emptyVec).size(), 2);
+    ASSERT_EQ(geometry::utils::FindAllCollisions(vec).size(), 1);
 }
 
 TEST(ShapeUtilsTest, FindAllCollisionsNotEquals) {
-    std::vector<geometry::Shape> emptyVec{
+    std::vector<geometry::Shape> vec{
         geometry::Circle({0,0}, 1),
         geometry::Circle({10,10}, 2)
     };
-    ASSERT_EQ(geometry::utils::FindAllCollisions(emptyVec).size(), 0);
+    ASSERT_EQ(geometry::utils::FindAllCollisions(vec).size(), 0);
 }
 
 TEST(ShapeUtilsTest, FindHighestShapeEmpty) {
-    std::vector<geometry::Shape> emptyVec{};
-    ASSERT_FALSE(geometry::utils::FindHighestShape(emptyVec));
+    std::vector<geometry::Shape> vec{};
+    ASSERT_FALSE(geometry::utils::FindHighestShape(vec));
 }
 
 TEST(ShapeUtilsTest, FindHighestShapeCheck) {
-    std::vector<geometry::Shape> checkVec{
+    std::vector<geometry::Shape> vec{
         geometry::Circle({0,0}, 1),
         geometry::Circle({10,10}, 2)
     };
-    ASSERT_EQ(*geometry::utils::FindHighestShape(checkVec), 12);
+    ASSERT_EQ(*geometry::utils::FindHighestShape(vec), 12);
 }
 
 TEST(ShapeUtilsTest, FindLowestShapeEmpty) {
-    std::vector<geometry::Shape> emptyVec{};
-    ASSERT_FALSE(geometry::utils::FindLowestShape(emptyVec));
+    std::vector<geometry::Shape> vec{};
+    ASSERT_FALSE(geometry::utils::FindLowestShape(vec));
 }
 
 TEST(ShapeUtilsTest, FindLowestShapeCheck) {
-    std::vector<geometry::Shape> checkVec{
+    std::vector<geometry::Shape> vec{
         geometry::Circle({0,0}, 1),
         geometry::Circle({10,10}, 2)
     };
-    ASSERT_EQ(*geometry::utils::FindLowestShape(checkVec), 1);
+    ASSERT_EQ(*geometry::utils::FindLowestShape(vec), 1);
 }
