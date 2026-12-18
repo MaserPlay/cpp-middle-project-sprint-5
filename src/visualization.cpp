@@ -3,6 +3,7 @@
 
 #include <matplot/matplot.h>
 #include <print>
+#include <stdexcept>
 
 namespace geometry::visualization {
 
@@ -48,6 +49,47 @@ void Draw(std::span<geometry::Shape> shapes) {
          *        • Polygon   → "cyan"
          * 
          */
+        shape.visit(Multilambda{
+            [](const Line& line){
+                auto lines = line.Lines();
+                plot(lines.x, lines.y)
+                    ->line_width(2)
+                    .color("yellow");
+            },
+            [](const Triangle& triangle){
+                auto lines = triangle.Lines();
+                plot(lines.x, lines.y)
+                    ->line_width(2)
+                    .color("blue");
+            },
+            [](const Rectangle& triangle){
+                auto lines = triangle.Lines();
+                plot(lines.x, lines.y)
+                    ->line_width(2)
+                    .color("green");
+            },
+            [](const RegularPolygon& triangle){
+                auto lines = triangle.Lines();
+                plot(lines.x, lines.y)
+                    ->line_width(2)
+                    .color("magenta");
+            },
+            [](const Circle& triangle){
+                auto lines = triangle.Lines();
+                plot(lines.x, lines.y)
+                    ->line_width(2)
+                    .color("red");
+            },
+            [](const Polygon& triangle){
+                auto lines = triangle.Lines();
+                plot(lines.x, lines.y)
+                    ->line_width(2)
+                    .color("cyan");
+            },
+            [](const auto& t){
+                throw std::logic_error("Type doesn`t supported.");
+            }
+        });
 
         //ваш код тут
         // Add shape number

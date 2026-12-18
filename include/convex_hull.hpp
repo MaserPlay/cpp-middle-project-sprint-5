@@ -3,11 +3,12 @@
 #include <algorithm>
 #include <ranges>
 #include <stack>
+#include <expected>
 #include <vector>
 
 namespace geometry::convex_hull {
 
-double CrossProduct(Point2D p1, Point2D middle, Point2D p2);
+[[nodiscard]] double CrossProduct(Point2D p1, Point2D middle, Point2D p2);
 
 class StackForGrahamScan {
 public:
@@ -25,6 +26,6 @@ private:
 };
 
 //Ваш код здесь
-std::vector<Point2D> GrahamScan(std::span<Point2D> points);
+[[nodiscard]] std::expected<std::vector<Point2D>, std::string> GrahamScan(std::span<Point2D> points) noexcept;
 
 }  // namespace geometry::convex_hull
