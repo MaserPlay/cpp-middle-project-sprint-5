@@ -13,6 +13,7 @@
 #include <random>
 #include <ranges>
 #include <tuple>
+#include <variant>
 #include <vector>
 
 using namespace geometry;
@@ -149,7 +150,16 @@ int main() {
     //
     // Вызываем разработанные функции
     //
-    PrintAllIntersections(shapes[0], shapes);
+    
+    // МОЖНО ЖЕ ПОДОБНУЮ ФИЛЬТРАЦИЮ ДЕЛАТЬ? ИНАЧЕ МЕТОД НИЖЕ исключение выкинет . 
+    // ИЗМЕНИТЬ ИСХОДНЫЕ ДАННЫЕ НЕЛЬЗЯ. 
+    const auto intersectionsShapes = shapes
+        | std::views::filter([](const Shape& sh){
+            return std::holds_alternative<Circle>(sh) ||
+                std::holds_alternative<Line>(sh);
+        })
+        | std::ranges::to<std::vector>();
+    PrintAllIntersections(intersectionsShapes[0], intersectionsShapes);
 
     PrintDistancesFromPointToShapes(Point2D{10.0, 10.0}, shapes);
 

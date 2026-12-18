@@ -95,8 +95,7 @@ std::optional<Shape> MakeCircle(const std::vector<double> &v) {
                 .transform([&crc](const auto&){
                     return crc;
                 });
-        })
-        .transform([](const Circle &crc) { return Shape(crc); });
+        });
 }
 
 /**
@@ -109,8 +108,7 @@ std::optional<Shape> MakeLine(const std::vector<double>& v) {
     return RequireSize(v, 4)
         .transform([](const std::vector<double> &v){
                 return Line({v[0], v[1]}, {v[2], v[3]});
-        })
-        .transform([](const Line &crc) { return Shape(crc); });
+        });
 }
 
 /**
@@ -123,8 +121,7 @@ std::optional<Shape> MakeTriangle(const std::vector<double>& v) {
     return RequireSize(v, 6)
         .transform([](const std::vector<double> &v){
                 return Triangle({v[0], v[1]}, {v[2], v[3]}, {v[4], v[5]});
-        })
-        .transform([](const Triangle &crc) { return Shape(crc); });
+        });
 }
 
 /**
@@ -150,8 +147,7 @@ std::optional<Shape> MakeRectangle(const std::vector<double>& v) {
                 .transform([&crc](const auto&){
                     return crc;
                 });
-        })
-        .transform([](const Rectangle &crc) { return Shape(crc); });
+        });
 }
 
 /**
@@ -180,8 +176,7 @@ std::optional<Shape> MakePolygon(const std::vector<double>& v) {
                 .transform([&crc](const auto&){
                     return crc;
                 });
-        })
-        .transform([](const RegularPolygon &crc) { return Shape(crc); });
+        });
 }
 
 // Парсинг одной фигуры

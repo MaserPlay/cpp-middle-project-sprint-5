@@ -21,10 +21,15 @@ class IntersectionVisitor {
 public:
 
     //Method by chatgpt
+    //МЕТОД СГЕНЕРИРОВАН ЧАТОМ ГПТ
     [[nodiscard]] std::optional<Point2D> operator()(const Line& a, const Line& b);
 
     //Method by chatgpt
+    //МЕТОД СГЕНЕРИРОВАН ЧАТОМ ГПТ
     [[nodiscard]] std::optional<Point2D> operator()(const Line& line, const Circle& circle) ;
+    [[nodiscard]] inline std::optional<Point2D> operator()(const Circle& line, const Line& circle) {
+        return (*this)(circle, line);
+    }
     
     [[nodiscard]] std::optional<Point2D> operator()(const Circle& a, const Circle& b) {
         const auto centerDist = a.center_p.DistanceTo(b.center_p);

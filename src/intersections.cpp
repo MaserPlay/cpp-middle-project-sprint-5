@@ -4,6 +4,7 @@ using namespace geometry::intersections;
 using namespace geometry;
 
     //Method by chatgpt
+    // МЕТОД СГЕНЕРИРОВАН ЧАТОМ ГПТ
 [[nodiscard]] std::optional<Point2D> IntersectionVisitor::operator()(const Line& a, const Line& b) {
     const auto r = a.end - a.start;
     const auto s = b.end - b.start;
@@ -20,7 +21,7 @@ using namespace geometry;
                 && from_start.Dot(from_end) <= 0.0;
         };
 
-        const Point2D ends[]{a.start, a.end, b.start, b.end};
+        const std::array<Point2D, 4> ends{a.start, a.end, b.start, b.end};
         for (const auto& p : ends) {
             if (contains(a, p) && contains(b, p)) {
                 return p;
@@ -38,6 +39,7 @@ using namespace geometry;
 }
 
     //Method by chatgpt
+    // МЕТОД СГЕНЕРИРОВАН ЧАТОМ ГПТ
 [[nodiscard]] std::optional<Point2D> IntersectionVisitor::operator()(const Line& line, const Circle& circle) {
     const auto direction = line.end - line.start;
     const auto center = circle.Center();
