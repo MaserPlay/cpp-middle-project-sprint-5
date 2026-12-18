@@ -43,6 +43,7 @@ public:
         return ((b.center_p - a.center_p) * fract) + a.center_p;
     }
     std::optional<Point2D> operator()(const auto& a, const auto& b) {
+        // СОГЛАСНО ПРАКТИКУМУ ТУТ НАДО ВЫКИНУТЬ ИСКЛЮЧЕНИЕ
         throw std::logic_error("Unsupported types");
         return std::nullopt;
     }
